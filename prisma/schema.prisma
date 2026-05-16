@@ -1,0 +1,63 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+model User {
+  id        Int      @id @default(autoincrement())
+  wallet    String   @unique
+  nonce     String?  // 👈 Added for auth verification
+  chatId    String?  // 👈 Telegram per user (important)
+  createdAt DateTime @default(now())
+}
+
+
+
+model Event {
+  id          Int      @id @default(autoincrement())
+  type        String
+  token       String
+  side        String?   // buy / sell
+  amount      Float?
+  wallet      String?
+  isWhale     Boolean   @default(false)
+
+  // 🔥 NEW FIELDS
+  price       Float?    // current price
+  priceChange Float?    // % change
+  volume      Float?    // total volume
+
+  data        Json?
+  createdAt   DateTime @default(now())
+}
+model Log {
+  id        Int      @id @default(autoincrement())
+  ruleId    Int
+  wallet    String   // 👈 who owns this log
+  token     String   // 👈 which token triggered
+  status    String   // triggered, failed
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model Rule {
+  id          Int      @id @default(autoincrement())
+  wallet      String
+  token       String
+  name        String?   // e.g. "Whale Alert"
+  description String?
+  condition   Json
+  action      Json
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

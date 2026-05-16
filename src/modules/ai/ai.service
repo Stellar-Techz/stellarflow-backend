@@ -1,0 +1,112 @@
+// import { Injectable } from '@nestjs/common';
+// import Anthropic from '@anthropic-ai/sdk';
+
+// @Injectable()
+// export class AiService {
+//   private client = new Anthropic({
+//     apiKey: process.env.CLAUDE_API_KEY,
+//   });
+
+//   async suggestRules(token: string, goal: string) {
+//     const prompt = `
+// You are a crypto trading assistant for creator tokens.
+
+// Token: ${token}
+// User Goal: ${goal}
+
+// Generate 3 smart automation rules.
+
+// Each rule must include:
+// - name
+// - description
+// - condition (type + value if needed)
+// - action (type + percentage if sell)
+
+// Allowed condition types:
+// - whale_buy
+// - price_increase
+// - price_decrease
+// - high_volume
+
+// Allowed action types:
+// - alert
+// - sell
+
+// Return ONLY valid JSON array.
+// `;
+
+//     try {
+//       const response = await this.client.messages.create({
+//         model: 'claude-3-haiku-20240307',
+//         max_tokens: 500,
+//         messages: [{ role: 'user', content: prompt }],
+//       });
+
+//       const contentBlock = response.content[0];
+//       if (!('text' in contentBlock)) {
+//         throw new Error('Unexpected response format: no text block found');
+//       }
+
+//       const text = contentBlock.text;
+//       const cleaned = text.replace(/```json|```/g, '').trim();
+//       return JSON.parse(cleaned);
+//     } catch (err) {
+//       console.error('AI rule generation error:', err.message);
+
+//       // fallback (VERY IMPORTANT for demo)
+//       return [
+//         {
+//           name: 'Whale Alert',
+//           description: 'Notify when a whale buys',
+//           condition: { type: 'whale_buy' },
+//           action: { type: 'alert' },
+//         },
+//         {
+//           name: 'Take Profit',
+//           description: 'Sell 10% on 20% pump',
+//           condition: { type: 'price_increase', value: 20 },
+//           action: { type: 'sell', percentage: 10 },
+//         },
+//       ];
+//     }
+//   }
+//   async analyzeEvent(event: any) {
+//     const prompt = `
+// You are an AI crypto trading assistant.
+
+// Analyze this market event and give a SHORT actionable insight (1–2 sentences max).
+
+// Token: ${event.token}
+// Trade Type: ${event.side}
+// Amount: ${event.amount}
+// Whale Activity: ${event.isWhale}
+// Price Change: ${event.priceChange}%
+// Volume: ${event.volume}
+
+// Focus on:
+// - market direction (bullish/bearish)
+// - risk or opportunity
+// - what the user should consider doing
+
+// Keep it concise.
+// `;
+
+//     try {
+//       const response = await this.client.messages.create({
+//         model: 'claude-3-haiku-20240307',
+//         max_tokens: 150,
+//         messages: [{ role: 'user', content: prompt }],
+//       });
+
+//       const contentBlock = response.content[0];
+//       if ('text' in contentBlock) {
+//         return contentBlock.text.trim();
+//       }
+
+//       return 'AI analysis unavailable';
+//     } catch (error) {
+//       console.error('Claude error:', error.message);
+//       return 'AI analysis unavailable';
+//     }
+//   }
+// }

@@ -1,0 +1,60 @@
+import { Injectable } from '@nestjs/common';
+import { RulesService } from '../rules/rules.service';
+import { BagsService } from '../integration/bags/bags.service';
+import { EventsGateway } from './gateway/events.gateway';
+@Injectable()
+export class EventsService {
+  constructor(
+    private rulesService: RulesService,
+    private bagsService: BagsService,
+    private gateway: EventsGateway
+  ) { }
+
+  private seenTrades = new Set<string>();
+
+  async checkToken(tokenId: string) {
+    const trades = await this.bagsService.getRecentTrades(tokenId);
+
+    if (!trades || trades.length === 0) return;
+
+    const sorted = trades.sort((a, b) => b.timestamp - a.timestamp);
+
+    const latest = sorted[0];
+    const previous = sorted[1] || latest;
+
+    const currentPrice = latest.price || 0;
+    const previousPrice = previous.price || currentPrice;
+
+    const priceChange =
+      previousPrice > 0
+        ? ((currentPrice - previousPrice) / previousPrice) * 100
+        : 0;
+
+    const volume = trades.reduce((sum, t) => sum + (t.amount || 0), 0);
+
+    for (const trade of trades.slice(0, 3)) {
+      // 🚫 prevent duplicate processing
+      if (this.seenTrades.has(trade.id)) continue;
+      this.seenTrades.add(trade.id);
+
+      const event: any = {
+        type: 'trade',
+        token: tokenId,
+        side: trade.side,
+        amount: trade.amount,
+        wallet: trade.wallet,
+        price: currentPrice,
+        priceChange,
+        volume,
+        isWhale: trade.amount > 1000,
+        timestamp: trade.timestamp,
+      };
+
+      // 📡 realtime
+      this.gateway.emitEvent(event);
+
+      // ⚙️ rules
+      await this.rulesService.processRules(event);
+    }
+  }
+}
